@@ -9,6 +9,22 @@ COPY patches ./patches
 
 RUN npm ci
 
+# EXPERIMENT: build israeli-bank-scrapers from eshaham/israeli-bank-scrapers PR #1209
+# (OneZero Cloudflare mTLS + TLS fingerprint fix), pinned to an exact commit.
+# To revert to the npm release, delete this block.
+ARG IBS_REPO=https://github.com/RebliNk17/israeli-bank-scrapers.git
+ARG IBS_SHA=8ca4474ddd236fe07be7df4834dafd5e063c766e
+RUN git init -q /tmp/ibs && cd /tmp/ibs \
+    && git fetch -q --depth=1 "$IBS_REPO" "$IBS_SHA" \
+    && git checkout -q FETCH_HEAD \
+    && test "$(git rev-parse HEAD)" = "$IBS_SHA" \
+    && npm ci --ignore-scripts \
+    && npm run build \
+    && rm -rf /app/node_modules/israeli-bank-scrapers/lib \
+    && cp -R lib /app/node_modules/israeli-bank-scrapers/lib \
+    && cd /app && npx patch-package \
+    && rm -rf /tmp/ibs
+
 COPY src ./src
 COPY report ./report
 
